@@ -1,0 +1,29 @@
+services:
+  frontend:
+    build:
+      context: ./omniwms_frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./omniwms_frontend/src:/app/src:ro
+  agent:
+    build:
+      context: ./omniwms_agent
+      dockerfile: Dockerfile.dev
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./omniwms_agent/app:/app/app:ro
+  inventory:
+    build:
+      context: ./omniwms
+      dockerfile: Dockerfile.dev
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./omniwms/src:/app/src:ro
+      - gradle-cache:/root/.gradle
+
+volumes:
+  gradle-cache:
