@@ -25,6 +25,11 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     // 这个devtools可以监听热重载
     developmentOnly("org.springframework.boot:spring-boot-devtools")
+    // flyway和sql支持
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    runtimeOnly("org.flywaydb:flyway-mysql")
+    runtimeOnly("com.mysql:mysql-connector-j")
 }
 
 tasks.withType<Test> {

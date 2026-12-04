@@ -16,6 +16,14 @@ services:
     volumes:
       - ./omniwms_agent/app:/app/app:ro
   inventory:
+    environment:
+      # 这里不要用localhost 因为是compose组网 这里应该指向mysql在compose的位置
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/inventory
+      SPRING_DATASOURCE_USERNAME: inventory_app
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?请在.env设置MYSQL_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
     build:
       context: ./omniwms
       dockerfile: Dockerfile.dev
@@ -24,6 +32,27 @@ services:
     volumes:
       - ./omniwms/src:/app/src:ro
       - gradle-cache:/root/.gradle
-
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在.env设置MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: inventory
+      MYSQL_USER: inventory_app
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在.env设置MYSQL_PASSWORD}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP -h 127.0.0.1 -u inventory_app -D inventory -e ''SELECT 1''',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
 volumes:
   gradle-cache:
+  mysql-data:
