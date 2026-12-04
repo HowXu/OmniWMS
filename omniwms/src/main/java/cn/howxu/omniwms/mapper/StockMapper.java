@@ -1,10 +1,12 @@
-package cn.howxu.omniwms.inventory;
+package cn.howxu.omniwms.mapper;
 
 import java.util.Optional;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+
+import cn.howxu.omniwms.model.StockBalance;
 
 @Mapper
 public interface StockMapper {
