@@ -21,6 +21,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/inventory
       SPRING_DATASOURCE_USERNAME: inventory_app
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?请在.env设置MYSQL_PASSWORD}
+      ADMISSION_ENABLED: ${ADMISSION_ENABLED:-false}
+      SPRING_DATA_REDIS_HOST: redis
     depends_on:
       mysql:
         condition: service_healthy
@@ -87,6 +89,9 @@ services:
       timeout: 3s
       retries: 20
       start_period: 20s
+  redis:
+    image: redis:7.4-alpine
+    profiles: ["redis"]
 volumes:
   gradle-cache:
   fulfillment-gradle-cache:

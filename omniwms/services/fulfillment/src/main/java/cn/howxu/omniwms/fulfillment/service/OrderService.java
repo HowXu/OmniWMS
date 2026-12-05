@@ -57,7 +57,8 @@ public class OrderService {
             // 重发原orderId，库存已提交的情况下会返回原结果
             var result = inventory.reserve(order);
             if (result != null && result.orderId() == order.id() && result.id() > 0
-                    && ("RESERVED".equals(result.status()) || "INSUFFICIENT".equals(result.status()))) {
+                    && ("RESERVED".equals(result.status()) || "INSUFFICIENT".equals(result.status())
+                            || "PICKING".equals(result.status()) || "EXPIRED".equals(result.status()))) {
                 mapper.finish(order.id(), result.status(), result.id());
 
             } else {

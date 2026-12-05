@@ -1,4 +1,5 @@
 docs/**/*
 *.jpg
 *.md
+!reports/reservation.md
 .env

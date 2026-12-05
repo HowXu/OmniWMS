@@ -28,4 +28,9 @@ public class ReservationController {
     public Reservation find(@PathVariable("orderId") long orderId) {
         return service.find(orderId);
     }
+
+    @PostMapping("/by-order/{orderId}/pick")
+    public Reservation pick(@PathVariable("orderId") long orderId) {
+        return service.pick(orderId);
+    }
 }

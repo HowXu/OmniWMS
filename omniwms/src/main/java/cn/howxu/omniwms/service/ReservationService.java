@@ -12,9 +12,11 @@ import cn.howxu.omniwms.model.Reservation;
 @Service
 public class ReservationService {
     private final ReservationMapper mapper;
+    private final RedisAdmission redis;
 
-    public ReservationService(ReservationMapper mapper) {
+    public ReservationService(ReservationMapper mapper, RedisAdmission redis) {
         this.mapper = mapper;
+        this.redis = redis;
     }
 
     @Transactional
@@ -38,14 +40,41 @@ public class ReservationService {
         if (!row.status().equals("PENDING")) {
             return row;
         }
+        // redis接入
+        boolean tryUpdate = redis.mayHaveStock(req, () -> mapper.available(req))
+                || mapper.available(req) >= req.quantity();
 
-        boolean reserved = mapper.reserve(req) == 1;
-        if (reserved) {
+        boolean reserved = tryUpdate && mapper.reserve(req) == 1;
+        if (reserved)
             mapper.appendMovement(row);
-        }
-        // 提交失败记录
+        // 先finish再deadlin
         mapper.finish(row.id(), reserved ? "RESERVED" : "INSUFFICIENT");
+
+        if (reserved && redis.enabled()) {
+            long deadline = mapper.deadline(req.orderId());
+            redis.indexAfterCommit(req.orderId(), deadline);
+        }
         return mapper.find(req.orderId());
+    }
+
+    @Transactional
+    public Reservation pick(long orderId) {
+        Reservation row = mapper.lockOrder(orderId);
+        if (row == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "预占不存在");
+        }
+
+        if (row.status().equals("PICKING")) {
+            return row; // 同一单重复领取 不重复改变状态
+        }
+
+        if (mapper.pick(orderId) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "未预占或已过领取截止时间");
+        }
+
+        // 领取成功就改状态
+        redis.indexAfterCommit(orderId, null);
+        return mapper.find(orderId);
     }
 
     public Reservation find(long orderId) {
@@ -53,5 +82,26 @@ public class ReservationService {
         if (row == null)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "没有该订单的预占记录");
         return row;
+    }
+
+    @Transactional
+    public void expire(long orderId) {
+        Reservation row = mapper.lockOrder(orderId);
+        if (row == null || !row.status().equals("RESERVED")) {
+            // ZSet可能晚一点点 这里只清理旧的提醒
+            redis.indexAfterCommit(orderId, null);
+            return;
+        }
+
+        if (mapper.expire(orderId) == 0) {
+            return; // 依然为RESERVED但是MYSQL时间还没到期
+        }
+
+        // 成功把RESERVED改成EXPIRED事务可以释放余额
+        if (mapper.release(row) != 1) {
+            throw new IllegalStateException("预占余额与单据不一致");
+        }
+        mapper.appendRelease(row);
+        redis.indexAfterCommit(orderId, null);
     }
 }

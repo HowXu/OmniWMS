@@ -1,5 +1,7 @@
 package cn.howxu.omniwms.mapper;
 
+import java.util.List;
+
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -54,4 +56,69 @@ public interface ReservationMapper {
             VALUES (#{warehouseId}, #{locationId}, #{skuId}, 'RESERVATION', #{id}, 1, 0, #{quantity})
             """)
     void appendMovement(Reservation row);
+
+    // 返回余额行
+    @Select("""
+            SELECT COALESCE((
+                SELECT on_hand - reserved
+                FROM stock_balance
+                WHERE warehouse_id = #{warehouseId}
+                  AND location_id = #{locationId}
+                  AND sku_id = #{skuId}
+            ), 0)
+            """)
+    int available(Reservation.Request req);
+
+    // ZSet的score 预占单的截止时间 单位为s
+    @Select("SELECT UNIX_TIMESTAMP(expires_at) FROM reservation WHERE order_id =#{orderId}")
+    long deadline(long orderId);
+
+    @Select("SELECT UNIX_TIMESTAMP()")
+    long dbNow();
+
+    // 即使Redis故障也能从mysql取回来
+    @Select("""
+            SELECT order_id
+            FROM reservation
+            WHERE status = 'RESERVED' AND expires_at <= CURRENT_TIMESTAMP
+            ORDER BY expires_at, order_id
+            LIMIT 50
+            """)
+    List<Long> dueOrders();
+
+    @Update("""
+            UPDATE reservation SET status = 'PICKING'
+            WHERE order_id = #{orderId}
+              AND status = 'RESERVED'
+              AND expires_at > CURRENT_TIMESTAMP
+            """)
+    int pick(long orderId);
+
+    @Update("""
+            UPDATE reservation SET status = 'EXPIRED'
+            WHERE order_id = #{orderId}
+              AND status = 'RESERVED'
+              AND expires_at <= CURRENT_TIMESTAMP
+            """)
+    int expire(long orderId);
+
+    // 到期解除预占
+    @Update("""
+            UPDATE stock_balance SET reserved = reserved - #{quantity}
+            WHERE warehouse_id = #{warehouseId}
+              AND location_id = #{locationId}
+              AND sku_id = #{skuId}
+              AND reserved >= #{quantity}
+            """)
+    int release(Reservation row);
+
+    @Insert("""
+            INSERT INTO stock_movement
+                (warehouse_id, location_id, sku_id, source_type, source_id,
+                 source_line, delta_on_hand, delta_reserved)
+            VALUES
+                (#{warehouseId}, #{locationId}, #{skuId}, 'EXPIRY', #{id},
+                 1, 0, -#{quantity})
+            """)
+    void appendRelease(Reservation row);
 }
