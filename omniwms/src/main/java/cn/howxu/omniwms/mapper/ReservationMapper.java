@@ -1,0 +1,57 @@
+package cn.howxu.omniwms.mapper;
+
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+
+import cn.howxu.omniwms.model.Reservation;
+
+@Mapper
+public interface ReservationMapper {
+
+    // 让唯一键裁决同仓并发的问题
+    @Insert("""
+            INSERT INTO reservation (order_id, warehouse_id, location_id, sku_id, quantity)
+            VALUES (#{orderId}, #{warehouseId}, #{locationId}, #{skuId}, #{quantity})
+            ON DUPLICATE KEY UPDATE order_id = reservation.order_id
+            """)
+    void claim(Reservation.Request request);
+
+    String BY_ORDER = """
+                SELECT id, order_id AS orderId, warehouse_id AS warehouseId, location_id AS locationId,
+                    sku_id AS skuId, quantity, status, expires_at AS expiresAt
+                FROM reservation WHERE order_id = #{orderId}
+            """;
+
+    @Select(BY_ORDER + "FOR UPDATE")
+    Reservation lockOrder(long orderId);
+
+    @Select(BY_ORDER)
+    Reservation find(long orderId);
+
+    // 判断可用量和增加reserved在同一行和同一条update完成
+
+    @Update("""
+            UPDATE stock_balance SET reserved = reserved + #{quantity}
+            WHERE warehouse_id = #{warehouseId} AND location_id = #{locationId} AND sku_id = #{skuId}
+              AND on_hand - reserved >= #{quantity}
+            """) // 最后这一个条件锁定超量单的出现
+    int reserve(Reservation.Request request);
+
+    @Update("""
+            UPDATE reservation SET status = #{status},
+                expires_at = CASE WHEN #{status} = 'RESERVED' THEN CURRENT_TIMESTAMP + INTERVAL 15 MINUTE END
+            WHERE id = #{id}
+            """)
+    void finish(@Param("id") long id,
+            @Param("status") String status);
+
+    @Insert("""
+            INSERT INTO stock_movement
+                (warehouse_id, location_id, sku_id, source_type, source_id, source_line, delta_on_hand, delta_reserved)
+            VALUES (#{warehouseId}, #{locationId}, #{skuId}, 'RESERVATION', #{id}, 1, 0, #{quantity})
+            """)
+    void appendMovement(Reservation row);
+}
