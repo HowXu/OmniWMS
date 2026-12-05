@@ -32,6 +32,40 @@ services:
     volumes:
       - ./omniwms/src:/app/src:ro
       - gradle-cache:/root/.gradle
+  fulfillment:
+    build:
+      context: ./omniwms
+      dockerfile: Dockerfile.dev
+    command: ["./gradlew", ":services:fulfillment:bootRun", "--console=plain"]
+    environment:
+      INVENTORY_BASE_URL: http://inventory:8080
+      SPRING_DATASOURCE_URL: jdbc:mysql://orders-db:3306/fulfillment
+      SPRING_DATASOURCE_USERNAME: fulfillment_app
+      SPRING_DATASOURCE_PASSWORD: ${FULFILLMENT_DB_PASSWORD:?请追加到.env}
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      orders-db:
+        condition: service_healthy
+      inventory:
+        condition: service_started
+    volumes:
+      - ./omniwms/services/fulfillment/src:/app/services/fulfillment/src:ro
+      - fulfillment-gradle-cache:/root/.gradle
+  orders-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: fulfillment
+      MYSQL_USER: fulfillment_app
+      MYSQL_PASSWORD: ${FULFILLMENT_DB_PASSWORD:?请追加到.env}
+    volumes:
+      - orders-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql --protocol=TCP -h 127.0.0.1 -u fulfillment_app -D fulfillment -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   mysql:
     image: mysql:8.4
     environment:
@@ -55,4 +89,6 @@ services:
       start_period: 20s
 volumes:
   gradle-cache:
+  fulfillment-gradle-cache:
   mysql-data:
+  orders-data:

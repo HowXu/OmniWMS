@@ -1,15 +1,15 @@
 set -eu
 
-./gradlew bootRun --console=plain & # 启动放到后台
+./gradlew :bootRun --console=plain & # 启动放到后台
 app_pid=$!
 
 (
-    until curl -fsS -o /dev/null http:/127.0.0.1:8080/actuator/health 2>/dev/null; 
+    until curl -fsS -o /dev/null http://127.0.0.1:8080/actuator/health 2>/dev/null; 
     do
         sleep 1
     done
     # 神秘热重载
-    exec ./gradlew classes --continuous --watch-fs --console=plain --project-cache-dir /tmp/gradle-watch
+    exec ./gradlew :classes --continuous --watch-fs --console=plain --project-cache-dir /tmp/gradle-watch
     
 ) &
 watch_pid=$!

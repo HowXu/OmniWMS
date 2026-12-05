@@ -3,6 +3,8 @@ WORKDIR /app
 COPY gradlew build.gradle.kts settings.gradle.kts ./
 COPY gradle/ gradle/
 COPY src/ src/
+COPY services/fulfillment/build.gradle.kts services/fulfillment/
+COPY services/fulfillment/src/ services/fulfillment/src/
 COPY dev/run.sh /app/dev/run.sh
 
 CMD ["bash", "/app/dev/run.sh"]
