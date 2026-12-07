@@ -15,6 +15,9 @@ import cn.howxu.omniwms.service.ReservationService;
 public class ReservationController {
     private final ReservationService service;
 
+    public record Scan(String barcode) {
+    }
+
     public ReservationController(ReservationService service) {
         this.service = service;
     }
@@ -32,5 +35,10 @@ public class ReservationController {
     @PostMapping("/by-order/{orderId}/pick")
     public Reservation pick(@PathVariable("orderId") long orderId) {
         return service.pick(orderId);
+    }
+
+    @PostMapping("/by-order/{orderId}/ship")
+    public Reservation ship(@PathVariable("orderId") long orderId, @RequestBody Scan scan) {
+        return service.ship(orderId, scan.barcode());
     }
 }

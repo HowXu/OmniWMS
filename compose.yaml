@@ -23,6 +23,9 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?请在.env设置MYSQL_PASSWORD}
       ADMISSION_ENABLED: ${ADMISSION_ENABLED:-false}
       SPRING_DATA_REDIS_HOST: redis
+      OUTBOX_ENABLED: ${OUTBOX_ENABLED:-false}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_PRODUCER_ACKS: "all"
     depends_on:
       mysql:
         condition: service_healthy
@@ -64,7 +67,11 @@ services:
     volumes:
       - orders-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql --protocol=TCP -h 127.0.0.1 -u fulfillment_app -D fulfillment -e 'SELECT 1'"]
+      test:
+        [
+          "CMD-SHELL",
+          'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP -h 127.0.0.1 -u fulfillment_app -D fulfillment -e ''SELECT 1''',
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -92,8 +99,70 @@ services:
   redis:
     image: redis:7.4-alpine
     profiles: ["redis"]
+  kafka:
+    image: apache/kafka:4.1.1
+    profiles: ["events"]
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+  operation:
+    profiles: ["events"]
+    build:
+      context: ./omniwms
+      dockerfile: Dockerfile.dev
+    command: ["./gradlew", ":services:operation:bootRun", "--console=plain"]
+    environment:
+      SERVER_PORT: "8082"
+      SPRING_DATASOURCE_URL: jdbc:mysql://operation-db:3306/operation
+      SPRING_DATASOURCE_USERNAME: operation_app
+      SPRING_DATASOURCE_PASSWORD: ${OPERATION_DB_PASSWORD:?请在.env设置OPERATION_DB_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      INVENTORY_BASE_URL: http://inventory:8080
+    depends_on:
+      operation-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8082:8082"
+    volumes:
+      - ./omniwms/services/operation/src:/app/services/operation/src:ro
+      - operation-gradle-cache:/root/.gradle
+  operation-db:
+    profiles: ["events"]
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: operation
+      MYSQL_USER: operation_app
+      MYSQL_PASSWORD: ${OPERATION_DB_PASSWORD:?请在.env设置OPERATION_DB_PASSWORD}
+    volumes:
+      - operation-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP -h 127.0.0.1 -u operation_app operation -e ''SELECT 1''',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 volumes:
   gradle-cache:
   fulfillment-gradle-cache:
   mysql-data:
   orders-data:
+  kafka-data:
+  operation-data:
+  operation-gradle-cache:
