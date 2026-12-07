@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# 从当前代码打 bootJar，用本机已有的库存 JDK 镜像启动；临时容器不发布任何宿主端口。
+
+# bootJar
+
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 (cd "$root/omniwms" && ./gradlew :bootJar --console=plain >&2)

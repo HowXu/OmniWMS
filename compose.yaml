@@ -32,8 +32,6 @@ services:
     build:
       context: ./omniwms
       dockerfile: Dockerfile.dev
-    ports:
-      - "127.0.0.1:8080:8080"
     volumes:
       - ./omniwms/src:/app/src:ro
       - gradle-cache:/root/.gradle
@@ -49,8 +47,6 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${FULFILLMENT_DB_PASSWORD:?请追加到.env}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ORDER_EVENTS_ENABLED: ${ORDER_EVENTS_ENABLED:-false}
-    ports:
-      - "127.0.0.1:8081:8081"
     depends_on:
       orders-db:
         condition: service_healthy
@@ -136,8 +132,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
-    ports:
-      - "127.0.0.1:8082:8082"
     volumes:
       - ./omniwms/services/operation/src:/app/services/operation/src:ro
       - operation-gradle-cache:/root/.gradle
@@ -160,6 +154,40 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  gateway:
+    build:
+      context: ./omniwms
+      dockerfile: Dockerfile.dev
+    command: ["./gradlew", ":services:gateway:bootRun", "--console=plain"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://auth-db:3306/wms_auth
+      SPRING_DATASOURCE_USERNAME: auth_app
+    env_file:
+      - ${HOME}/.local/share/omniwms-dev/auth/gateway.env
+    volumes:
+      - ${HOME}/.local/share/omniwms-dev/auth/private.pem:/run/secrets/wms_private.pem:ro
+      - ./omniwms/services/gateway/src:/app/services/gateway/src:ro
+      - gateway-gradle-cache:/root/.gradle
+    depends_on:
+      auth-db:
+        condition: service_healthy
+  auth-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: wms_auth
+      MYSQL_USER: auth_app
+    env_file:
+      - ${HOME}/.local/share/omniwms-dev/auth/db.env
+    volumes:
+      - auth-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql -h127.0.0.1 -uauth_app wms_auth -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
   elasticsearch:
     image: elasticsearch:8.19.4
     profiles: ["search"]
@@ -184,18 +212,17 @@ services:
     environment:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SEARCH_ES_URL: http://elasticsearch:9200
-      SEARCH_DEMO_WAREHOUSE_ID: "3"
     depends_on:
       kafka:
         condition: service_started
       elasticsearch:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:8083:8083"
     volumes:
       - ./omniwms/services/search/src:/app/services/search/src:ro
       - search-gradle-cache:/root/.gradle
 volumes:
+  auth-data:
+  gateway-gradle-cache:
   gradle-cache:
   fulfillment-gradle-cache:
   mysql-data:
