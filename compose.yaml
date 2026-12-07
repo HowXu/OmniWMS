@@ -47,6 +47,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://orders-db:3306/fulfillment
       SPRING_DATASOURCE_USERNAME: fulfillment_app
       SPRING_DATASOURCE_PASSWORD: ${FULFILLMENT_DB_PASSWORD:?请追加到.env}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ORDER_EVENTS_ENABLED: ${ORDER_EVENTS_ENABLED:-false}
     ports:
       - "127.0.0.1:8081:8081"
     depends_on:

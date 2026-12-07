@@ -46,4 +46,21 @@ public interface OrderMapper {
 
     @Select(SELECT + "WHERE status = 'PENDING' AND id > #{after} ORDER BY id LIMIT 20")
     List<Order> pendingAfter(long after);
+
+    @Insert("""
+            INSERT INTO order_event_inbox (consumer_name, event_id)
+            VALUES ('fulfillment-order', #{eventId})
+            """)
+    void recordEvent(@Param("eventId") String eventId);
+
+    @Update("""
+            UPDATE outbound_order
+            SET status = #{status}, reservation_id = #{rid}
+            WHERE id = #{id} AND warehouse_id = #{wh}
+              AND (reservation_id IS NULL OR reservation_id = #{rid})
+              AND (status IN ('PENDING','RESERVED')
+                   OR (status = 'PICKING' AND #{status} = 'SHIPPED'))
+            """)
+    int advance(@Param("id") long id, @Param("wh") long warehouseId,
+            @Param("rid") long reservationId, @Param("status") String status);
 }

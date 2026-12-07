@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import cn.howxu.omniwms.operation.service.ActionExecutor;
 import cn.howxu.omniwms.operation.service.ClaimService;
-import cn.howxu.omniwms.operation.service.InventoryPickClient;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -16,25 +16,15 @@ public class TaskController {
     public record ClaimRequest(String operationId, String actor) {
     }
 
-    private final ClaimService service;
-    private final InventoryPickClient client;
+    private final ActionExecutor actions;
 
-    public TaskController(ClaimService service, InventoryPickClient client) {
-        this.service = service;
-        this.client = client;
+    public TaskController(ActionExecutor actions) {
+        this.actions = actions;
     }
 
     @PostMapping("/{id}/claim")
     public ResponseEntity<ClaimService.Ticket> claim(@PathVariable("id") long id, @RequestBody ClaimRequest req) {
-        var ticket = service.begin(id, req.operationId(), req.actor());
-        if (ticket.actionStatus().equals("PENDING")) {
-            var reply = client.pick(ticket.orderId());
-            if (reply != null && reply.orderId() == ticket.orderId() && reply.id() == ticket.reservationId()
-                    && (reply.status().equals("PICKING") || reply.status().equals("EXPIRED"))) {
-                ticket = service.finish(id, req.operationId(), reply.status().equals("PICKING"));
-            }
-        }
-
+        var ticket = actions.claim(id, req.operationId(), req.actor());
         return ResponseEntity.status(switch (ticket.actionStatus()) {
             case "CONFIRMED" -> 200;
             case "REJECTED" -> 409;

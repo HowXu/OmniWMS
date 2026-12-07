@@ -21,6 +21,7 @@ public class ScanService {
         this.scans = scans;
     }
 
+    @Transactional 
     public Ticket begin(long id, String op, String actor, String barcode) {
         if (op == null || !op.matches("[A-Za-z0-9_-]{1,96}")
                 || actor == null || actor.isBlank() || actor.length() > 96

@@ -30,7 +30,7 @@ public class InventoryPickClient {
     }
 
     public Reply ship(long orderId, String barcode) {
-        return http.post().uri("PATH" + "/ship", orderId).body(Map.of("barcode", barcode)).retrieve().body(Reply.class);
+        return http.post().uri(PATH + "/ship", orderId).body(Map.of("barcode", barcode)).retrieve().body(Reply.class);
     }
 
     public Reply pick(long orderId) {

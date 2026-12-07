@@ -58,7 +58,8 @@ public class OrderService {
             var result = inventory.reserve(order);
             if (result != null && result.orderId() == order.id() && result.id() > 0
                     && ("RESERVED".equals(result.status()) || "INSUFFICIENT".equals(result.status())
-                            || "PICKING".equals(result.status()) || "EXPIRED".equals(result.status()))) {
+                            || "PICKING".equals(result.status()) || "EXPIRED".equals(result.status())
+                            || "SHIPPED".equals(result.status()))) {
                 mapper.finish(order.id(), result.status(), result.id());
 
             } else {

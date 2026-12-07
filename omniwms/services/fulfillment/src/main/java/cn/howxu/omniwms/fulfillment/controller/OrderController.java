@@ -29,7 +29,7 @@ public class OrderController {
         return ResponseEntity.status(order.status().equals("PENDING") ? 202 : 200).body(order);
     }
 
-    @GetMapping
+    @GetMapping("/{id}")
     public Order find(@PathVariable("id") long id) {
         return service.find(id);
     }
