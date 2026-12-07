@@ -1,0 +1,26 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": false,
+    "properties": {
+      "eventId": { "type": "keyword" },
+      "eventType": { "type": "keyword" },
+      "schemaVersion": { "type": "integer" },
+      "orderId": { "type": "keyword" },
+      "warehouseId": { "type": "keyword" },
+      "aggregateId": { "type": "keyword" },
+      "aggregateVersion": { "type": "integer" },
+      "occurredAt": { "type": "date" },
+      "traceId": { "type": "keyword" },
+      "locationId": { "type": "keyword" },
+      "skuId": { "type": "keyword" },
+      "quantity": { "type": "integer" },
+      "status": { "type": "keyword" },
+      "exceptionCode": { "type": "keyword" },
+      "description": { "type": "text" }
+    }
+  }
+}

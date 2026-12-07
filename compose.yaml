@@ -160,6 +160,41 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  elasticsearch:
+    image: elasticsearch:8.19.4
+    profiles: ["search"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    mem_limit: 1g
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200 >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  search:
+    profiles: ["search"]
+    build:
+      context: ./omniwms
+      dockerfile: Dockerfile.dev
+    command: ["./gradlew", ":services:search:bootRun", "--console=plain"]
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SEARCH_ES_URL: http://elasticsearch:9200
+      SEARCH_DEMO_WAREHOUSE_ID: "3"
+    depends_on:
+      kafka:
+        condition: service_started
+      elasticsearch:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8083:8083"
+    volumes:
+      - ./omniwms/services/search/src:/app/services/search/src:ro
+      - search-gradle-cache:/root/.gradle
 volumes:
   gradle-cache:
   fulfillment-gradle-cache:
@@ -168,3 +203,5 @@ volumes:
   kafka-data:
   operation-data:
   operation-gradle-cache:
+  es-data:
+  search-gradle-cache:

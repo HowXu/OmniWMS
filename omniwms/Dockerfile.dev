@@ -7,6 +7,8 @@ COPY services/fulfillment/build.gradle.kts services/fulfillment/
 COPY services/fulfillment/src/ services/fulfillment/src/
 COPY services/operation/build.gradle.kts services/operation/
 COPY services/operation/src/ services/operation/src/
+COPY services/search/build.gradle.kts services/search/
+COPY services/search/src/ services/search/src/
 COPY dev/run.sh /app/dev/run.sh
 
 CMD ["bash", "/app/dev/run.sh"]
