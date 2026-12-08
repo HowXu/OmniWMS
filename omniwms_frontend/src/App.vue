@@ -8,9 +8,9 @@ import EventTimeline from './views/EventTimeline.vue'
 import './workbench.css'
 
 const pages = [
-  { name: '库存台账', en: 'Stock ledger', icon: IconApps, component: StockLedger },
-  { name: '订单工作台', en: 'Fulfillment', icon: IconFile, component: OrderWorkbench },
-  { name: '事件时间线', en: 'Event history', icon: IconHistory, component: EventTimeline },
+  { name: '库存台账', icon: IconApps, component: StockLedger },
+  { name: '订单工作台', icon: IconFile, component: OrderWorkbench },
+  { name: '事件时间线', icon: IconHistory, component: EventTimeline },
 ]
 const page = ref(0),
   username = ref(''),
@@ -43,7 +43,6 @@ function leave() {
   <div v-if="!session" class="login-shell">
     <header class="brand"><span class="stamp">W</span> OmniWMS</header>
     <main class="login-card">
-      <div class="kicker">WAREHOUSE OPERATIONS <i>/</i> ACCESS</div>
       <h1>登录工作台</h1>
       <p class="muted">使用仓库账号继续。可见数据与操作范围由账号授权决定。</p>
       <form @submit.prevent="login">
@@ -80,8 +79,8 @@ function leave() {
       </div>
     </header>
     <aside>
-      <div class="nav-caption">WORKSPACE <span>／ 导航</span></div>
-      <nav aria-label="工作区">
+      <div class="nav-caption">导航</div>
+      <nav aria-label="导航">
         <button
           v-for="(item, i) in pages"
           :key="item.name"
@@ -89,14 +88,11 @@ function leave() {
           :aria-current="page === i ? 'page' : undefined"
           @click="page = i"
         >
-          <component :is="item.icon" /><span
-            >{{ item.name }}<small>{{ item.en }}</small></span
-          ><b>0{{ i + 1 }}</b>
+          <component :is="item.icon" aria-hidden="true" /><span>{{ item.name }}</span>
         </button>
       </nav>
     </aside>
     <main class="workspace">
-      <div class="kicker">OPERATIONS <i>/</i> 0{{ page + 1 }}</div>
       <h1>{{ pages[page]?.name }}</h1>
       <KeepAlive><component :is="pages[page]?.component" /></KeepAlive>
     </main>

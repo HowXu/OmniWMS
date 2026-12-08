@@ -62,13 +62,13 @@ async function query() {
       ><p class="context">{{ source }}</p>
       <div class="metrics">
         <div>
-          在库 <small>ON HAND</small><strong>{{ result.onHand }}</strong>
+          在库<strong>{{ result.onHand }}</strong>
         </div>
         <div>
-          预占 <small>RESERVED</small><strong>{{ result.reserved }}</strong>
+          预占<strong>{{ result.reserved }}</strong>
         </div>
         <div class="active">
-          可用 <small>AVAILABLE</small><strong data-test="available">{{ result.available }}</strong>
+          可用<strong data-test="available">{{ result.available }}</strong>
         </div>
       </div></template
     >

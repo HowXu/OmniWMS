@@ -105,7 +105,7 @@ function resetTask() {
 async function act(kind: Kind) {
   if (busy.value || draft[kind]?.state === 'done') return
   if (!validId(draft.taskId) || (kind === 'scan' && !draft.barcode.trim())) {
-    taskMsg.value = '请输入有效的作业任务号；扫码时还需要条码。'
+    taskMsg.value = '请输入有效的作业任务号。'
     return
   }
   busy.value = kind

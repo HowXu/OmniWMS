@@ -66,7 +66,6 @@ fieldset {
 small,
 code,
 time,
-.kicker,
 .context,
 .nav-caption,
 .login-foot {
@@ -95,7 +94,6 @@ h2 span {
   border-radius: 3px;
   padding: 3px 5px;
 }
-.kicker,
 .nav-caption,
 .context,
 .hint,
@@ -103,16 +101,6 @@ h2 span {
 .intro,
 .empty {
   color: var(--muted);
-}
-.kicker {
-  margin-bottom: 12px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-}
-.kicker i {
-  font-style: normal;
-  color: #7e9973;
 }
 .intro {
   margin: 10px 0 28px;
@@ -252,12 +240,8 @@ aside {
   flex-direction: column;
 }
 .nav-caption {
-  font-size: 10px;
-  letter-spacing: 0.13em;
+  font-size: 13px;
   padding: 0 11px 15px;
-}
-.nav-caption span {
-  letter-spacing: 0;
 }
 nav {
   display: grid;
@@ -283,19 +267,6 @@ nav button.current {
 }
 nav button span {
   font-weight: 650;
-}
-nav button small {
-  display: block;
-  font-size: 10px;
-  font-weight: 400;
-  margin-top: 3px;
-  opacity: 0.78;
-}
-nav button b {
-  font:
-    11px ui-monospace,
-    monospace;
-  margin-left: auto;
 }
 nav .arco-icon {
   font-size: 17px;
@@ -370,12 +341,6 @@ nav .arco-icon {
   font:
     500 clamp(30px, 5vw, 56px) Georgia,
     serif;
-}
-.metrics small {
-  display: block;
-  margin: 5px 0 12px;
-  font-size: 10px;
-  letter-spacing: 0.08em;
 }
 .metrics .active {
   background: var(--pine);
@@ -456,9 +421,7 @@ nav .arco-icon {
     padding: 0 14px;
   }
   .brand small,
-  .nav-caption,
-  nav button b,
-  nav button small {
+  .nav-caption {
     display: none;
   }
   aside {
