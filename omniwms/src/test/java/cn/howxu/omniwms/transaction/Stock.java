@@ -16,6 +16,7 @@ import cn.howxu.omniwms.mapper.StockMapper;
 import cn.howxu.omniwms.model.StockBalance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -52,6 +53,16 @@ public class Stock {
         assertThat(stockMapper.findBalance(2, 11, 21)).isEmpty();
 
         mvc.perform(get("/api/stock")
+                .param("warehouseId", "1").param("locationId", "11").param("skuId", "21"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/api/stock")
+                .with(jwt().jwt(j -> j.claim("warehouses", java.util.List.of("2"))))
+                .param("warehouseId", "1").param("locationId", "11").param("skuId", "21"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/stock")
+                .with(jwt().jwt(j -> j.claim("warehouses", java.util.List.of("1"))))
                 .param("warehouseId", "1")
                 .param("locationId", "11")
                 .param("skuId", "21"))
@@ -61,6 +72,7 @@ public class Stock {
                 .andExpect(jsonPath("$.available").value(7));
 
         mvc.perform(get("/api/stock")
+                .with(jwt().jwt(j -> j.claim("warehouses", java.util.List.of("2"))))
                 .param("warehouseId", "2")
                 .param("locationId", "11")
                 .param("skuId", "21"))

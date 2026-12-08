@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
-import ArcoVue from '@arco-design/web-vue'
-import '@arco-design/web-vue/dist/arco.css'
+import { Button } from '@arco-design/web-vue'
+import '@arco-design/web-vue/es/button/style/css.js'
 import App from './App.vue'
 
-createApp(App).use(ArcoVue).mount('#app')
+createApp(App).use(Button).mount('#app')

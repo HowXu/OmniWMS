@@ -50,7 +50,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/orders/{id}").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/orders/{id}", "/api/stock",
+                                "/api/reservations/by-order/{orderId}")
+                        .authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/tasks/{id}/claim",
                                 "/api/tasks/{id}/scan")
                         .authenticated()

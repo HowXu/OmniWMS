@@ -38,7 +38,7 @@ public class InventoryPickClient {
             try {
                 return http.post().uri(PATH + "/pick", orderId).retrieve().body(Reply.class);
             } catch (HttpClientErrorException.Conflict c) {
-                return http.get().uri(PATH, orderId).retrieve().body(Reply.class);
+                return c.getResponseBodyAs(Reply.class);
             }
         } catch (RestClientException e) {
             log.warn("库存结果领取未确认 orderId={}", orderId, e);
