@@ -1,7 +1,7 @@
 package cn.howxu.omniwms.gateway;
 
 import java.security.KeyFactory;
-import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPrivateCrtKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.RSAPublicKeySpec;
 
@@ -29,8 +29,8 @@ public class SecurityConfig {
     RSAKey signingKey(
             @Value("${wms.key:file:/run/secrets/wms_private.pem}") Resource file) throws Exception {
         try (var in = file.getInputStream()) {
-            var key = (RSAPrivateKey) RsaKeyConverters.pkcs8().convert(in);
-            var spec = new RSAPublicKeySpec(key.getModulus(), key.getPrivateExponent());
+            var key = (RSAPrivateCrtKey) RsaKeyConverters.pkcs8().convert(in);
+            var spec = new RSAPublicKeySpec(key.getModulus(), key.getPublicExponent());
             var pub = (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(spec);
 
             return new RSAKey.Builder(pub).privateKey(key).keyID("local-v1").build();
@@ -50,7 +50,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/events").authenticated().anyRequest().denyAll())
+                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/orders/{id}").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/tasks/{id}/claim",
+                                "/api/tasks/{id}/scan")
+                        .authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/tasks/{id}/claim", "/api/tasks/{id}/scan")
+                        .authenticated()
+                        .anyRequest().denyAll())
                 .oauth2ResourceServer(r -> r.jwt(Customizer.withDefaults())).build();
     }
 }

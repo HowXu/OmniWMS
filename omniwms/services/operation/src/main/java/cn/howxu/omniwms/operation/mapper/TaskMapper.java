@@ -3,6 +3,7 @@ package cn.howxu.omniwms.operation.mapper;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface TaskMapper {
@@ -23,4 +24,7 @@ public interface TaskMapper {
                 ON DUPLICATE KEY UPDATE id = pick_task.id
             """)
     void createTask(NewTask task);
+
+    @Select("SELECT warehouse_id FROM pick_task WHERE id = #{id}")
+    Long warehouseOf(@Param("id") long id);
 }
