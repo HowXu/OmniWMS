@@ -56,7 +56,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/tasks/{id}/claim",
                                 "/api/tasks/{id}/scan")
                         .authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/tasks/{id}/claim", "/api/tasks/{id}/scan")
+                        .requestMatchers(HttpMethod.POST, "/api/assistant/ask", "/api/assistant/diagnose")
                         .authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(r -> r.jwt(Customizer.withDefaults())).build();

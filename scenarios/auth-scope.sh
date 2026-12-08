@@ -4,7 +4,7 @@ set -euo pipefail
 set -a; source "${WMS_AUTH_DIR:-$HOME/.local/share/omniwms-dev/auth}/accounts.env"; set +a
 python3 - <<'PY'
 import json, os, urllib.request as u, urllib.error as err
-base=os.getenv('WMS_GATEWAY_URL','http://127.0.0.1:8080'); event='/api/events?warehouseId=3&orderId=2'
+base=os.getenv('WMS_GATEWAY_URL','http://127.0.0.1:8080'); oid=int(os.getenv('WMS_SHIPPED_ORDER_ID','2')); event=f'/api/events?warehouseId=3&orderId={oid}'
 def call(path, expected, *, data=None, token=None, headers=None, host=base):
     h=dict(headers or {}); body=None
     if data is not None: h['Content-Type']='application/json'; body=json.dumps(data).encode()
@@ -20,7 +20,7 @@ call('/api/auth/login',401,data={'username':'worker-a','password':'wrong'}); pri
 def login(name,var):
     v=call('/api/auth/login',200,data={'username':name,'password':os.environ[var]}); assert v['expiresIn']==900; return v['accessToken']
 a=login('worker-a','WORKER_A_PASSWORD'); b=login('worker-b','WORKER_B_PASSWORD'); call(event,403,token=b,headers={'X-Warehouse-Id':'3'});print('403 worker-b reads warehouse 3')
-t=call(event,200,token=a); assert t['total']==3 and [e['eventType'] for e in t['events']]==['ReservationCreated','PickingStarted','StockShipped']; print('200 worker-a reads warehouse 3, order 2: three events');call('/api/events?warehouseId=2',200,token=b)
+t=call(event,200,token=a); assert t['total']==3 and [e['eventType'] for e in t['events']]==['ReservationCreated','PickingStarted','StockShipped']; print(f'200 worker-a reads warehouse 3, order {oid}: three events');call('/api/events?warehouseId=2',200,token=b)
 if 'WMS_DIRECT_SEARCH_URL' in os.environ:
     direct=os.environ['WMS_DIRECT_SEARCH_URL'];call(event,401,host=direct);call(event,403,token=b,host=direct);print('direct search also rejects missing token / wrong warehouse')
 PY

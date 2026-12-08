@@ -2,4 +2,7 @@ docs/**/*
 *.jpg
 *.md
 !reports/reservation.md
+!scenarios/demo.md
+!contracts/http.md
+__pycache__/
 .env

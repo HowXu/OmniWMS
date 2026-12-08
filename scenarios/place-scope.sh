@@ -13,7 +13,7 @@ def call(path, codes, body=None, token=None, key=None):
     h={'Content-Type':'application/json'} if body is not None else {}
     if token: h['Authorization']='Bearer '+token
     if key: h['Idempotency-Key']=key
-    req=u.Request('http://127.0.0.1:8080'+path,data=json.dumps(body).encode() if body is not None else None,headers=h)
+    req=u.Request(os.environ.get('WMS_GATEWAY_URL', 'http://127.0.0.1:8080') + path,data=json.dumps(body).encode() if body is not None else None,headers=h)
     try:r=u.urlopen(req,timeout=15)
     except err.HTTPError as e:r=e
     with r:

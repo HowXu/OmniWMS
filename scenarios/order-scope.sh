@@ -4,7 +4,7 @@ set -euo pipefail
 set -a; source "${WMS_AUTH_DIR:-$HOME/.local/share/omniwms-dev/auth}/accounts.env"; set +a
 python3 - <<'PY'
 import json, os, urllib.request as u, urllib.error as err
-base=os.getenv('WMS_GATEWAY_URL','http://127.0.0.1:8080')
+base=os.getenv('WMS_GATEWAY_URL','http://127.0.0.1:8080'); oid=int(os.getenv('WMS_SHIPPED_ORDER_ID','2'))
 def call(host,path,code,token=None,body=None):
     headers={'Content-Type':'application/json'} if body is not None else {}
     if token: headers['Authorization']='Bearer '+token
@@ -20,8 +20,8 @@ def login(worker):
 a,b=login('a'),login('b')
 for label,host in [('Gateway',base),('Fulfillment',os.getenv('WMS_DIRECT_FULFILLMENT_URL'))]:
     if not host: continue
-    path='/api/orders/2'; call(host,path,401);call(host,path,403,b);call(host,path+'?warehouseId=2',403,b)
-    order=call(host,path,200,a);assert (order['id'],order['warehouseId'],order['status'])==(2,3,'SHIPPED')
+    path=f'/api/orders/{oid}'; call(host,path,401);call(host,path,403,b);call(host,path+'?warehouseId=2',403,b)
+    order=call(host,path,200,a);assert (order['id'],order['warehouseId'],order['status'])==(oid,3,'SHIPPED')
     call(host,'/api/orders/9223372036854775807',404,a)
-    print(label+': anonymous 401; worker-b 403 (also with warehouseId=2); worker-a 200 order 2, warehouse 3, SHIPPED; missing order 404')
+    print(f'{label}: anonymous 401; worker-b 403 (also with warehouseId=2); worker-a 200 order {oid}, warehouse 3, SHIPPED; missing order 404')
 PY

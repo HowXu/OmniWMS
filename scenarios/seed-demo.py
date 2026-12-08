@@ -19,7 +19,7 @@ def api(path, token=None, body=None, key=None):
     headers={'Content-Type':'application/json'}
     if token: headers['Authorization']='Bearer '+token
     if key: headers['Idempotency-Key']=key
-    with urlopen(Request('http://127.0.0.1:8080'+path,data=json.dumps(body).encode() if body is not None else None,headers=headers),timeout=15) as res:
+    with urlopen(Request(os.environ.get('WMS_GATEWAY_URL', 'http://127.0.0.1:8080') + path,data=json.dumps(body).encode() if body is not None else None,headers=headers),timeout=15) as res:
         return json.load(res)
 
 def inv_post(path,body):

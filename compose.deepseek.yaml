@@ -1,0 +1,11 @@
+# 可选：只给 Agent 挂载单独的模型密钥文件，其他服务不接触它。
+services:
+  agent:
+    secrets:
+      - deepseek_key
+    environment:
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+
+secrets:
+  deepseek_key:
+    file: ${WMS_DEEPSEEK_KEY_FILE:-${WMS_AUTH_DIR:-${HOME}/.local/share/omniwms-dev/auth}/deepseek.key}

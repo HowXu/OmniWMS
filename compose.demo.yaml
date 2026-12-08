@@ -1,0 +1,24 @@
+# 本地演示：先在 omniwms/ 运行 ./gradlew bootJar，避免同时运行五个 Gradle daemon。
+x-run-jar: &run-jar ["java", "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=2", "-Xmx192m", "-jar", "/tmp/service.jar"]
+
+services:
+  inventory:
+    command: *run-jar
+    volumes:
+      - ./omniwms/build/libs/omniwms-0.0.1.jar:/tmp/service.jar:ro
+  fulfillment:
+    command: *run-jar
+    volumes:
+      - ./omniwms/services/fulfillment/build/libs/fulfillment-0.0.1.jar:/tmp/service.jar:ro
+  operation:
+    command: *run-jar
+    volumes:
+      - ./omniwms/services/operation/build/libs/operation-0.0.1.jar:/tmp/service.jar:ro
+  search:
+    command: *run-jar
+    volumes:
+      - ./omniwms/services/search/build/libs/search-0.0.1.jar:/tmp/service.jar:ro
+  gateway:
+    command: *run-jar
+    volumes:
+      - ./omniwms/services/gateway/build/libs/gateway-0.0.1.jar:/tmp/service.jar:ro

@@ -15,7 +15,7 @@ def inv(path,body):
 def post(path,body,status,token=None):
     h={'Content-Type':'application/json'}
     if token:h['Authorization']='Bearer '+token
-    req=u.Request('http://127.0.0.1:8080'+path,data=json.dumps(body).encode(),headers=h)
+    req=u.Request(os.environ.get('WMS_GATEWAY_URL', 'http://127.0.0.1:8080') + path,data=json.dumps(body).encode(),headers=h)
     try:r=u.urlopen(req,timeout=12)
     except err.HTTPError as e:r=e
     with r:
