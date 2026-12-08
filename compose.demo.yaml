@@ -1,4 +1,3 @@
-# 本地演示：先在 omniwms/ 运行 ./gradlew bootJar，避免同时运行五个 Gradle daemon。
 x-run-jar: &run-jar ["java", "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=2", "-Xmx192m", "-jar", "/tmp/service.jar"]
 
 services:

@@ -71,7 +71,9 @@ def diagnose_order(tools: ReadTools, oid: int, question: str):
         key = ''
     if not key:
         raise HTTPException(503, '未配置 DeepSeek，可使用普通订单查证')
-    messages = [{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': question}]
+    messages: list[dict[str, str | list[dict[str, object]] | None]] = [
+        {'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': question},
+    ]
     with httpx2.Client(headers={'Authorization': 'Bearer ' + key}, trust_env=False,
                        timeout=httpx2.Timeout(25, connect=5)) as client:
         msg = chat(client, messages, select=True)

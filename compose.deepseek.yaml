@@ -1,4 +1,3 @@
-# 可选：只给 Agent 挂载单独的模型密钥文件，其他服务不接触它。
 services:
   agent:
     secrets:
