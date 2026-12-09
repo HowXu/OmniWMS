@@ -1,6 +1,6 @@
 <p align="center"><img src="./screenshots/mark.png" width="76" height="72" alt="OmniWMS 仓储作业台标识"></p>
 <h1 align="center">OmniWMS</h1>
-<p align="center">仓储库存与出库作业系统</p>
+<p align="center">面向前置仓的分布式即时履约系统</p>
 <p align="center">
   <img alt="Java 21" src="https://img.shields.io/badge/Java-21-ED8B00">
   <img alt="Spring Boot 4" src="https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot&logoColor=white">
