@@ -43,8 +43,7 @@ function leave() {
   <div v-if="!session" class="login-shell">
     <header class="brand"><span class="stamp">W</span> OmniWMS</header>
     <main class="login-card">
-      <h1>登录工作台</h1>
-      <p class="muted">使用仓库账号继续。可见数据与操作范围由账号授权决定。</p>
+      <h1>登录</h1>
       <form @submit.prevent="login">
         <label
           >账号<input
@@ -66,7 +65,7 @@ function leave() {
         <a-button type="primary" html-type="submit" :loading="busy" long>登录</a-button>
       </form>
       <div class="login-foot">
-        <span>OMNI / WMS</span><span class="barcode" aria-hidden="true"></span>
+        <span>OmniWMS</span>
       </div>
     </main>
   </div>

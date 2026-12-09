@@ -1,19 +1,64 @@
-# OmniWMS 仓储作业台
+<p align="center"><img src="./screenshots/mark.png" width="76" height="72" alt="OmniWMS 仓储作业台标识"></p>
+<h1 align="center">OmniWMS</h1>
+<p align="center">仓储库存与出库作业系统</p>
+<p align="center">
+  <img alt="Java 21" src="https://img.shields.io/badge/Java-21-ED8B00">
+  <img alt="Spring Boot 4" src="https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot&logoColor=white">
+  <img alt="MyBatis" src="https://img.shields.io/badge/MyBatis-B32025">
+  <img alt="MySQL 8.4" src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white">
+  <img alt="Redis 7.4" src="https://img.shields.io/badge/Redis-7.4-DC382D?logo=redis&logoColor=white">
+  <img alt="Apache Kafka" src="https://img.shields.io/badge/Apache_Kafka-231F20?logo=apachekafka&logoColor=white">
+  <img alt="Elasticsearch" src="https://img.shields.io/badge/Elasticsearch-005571?logo=elasticsearch&logoColor=white">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
+</p>
 
-这是一个本机可运行的 Java 仓储后端。用一笔出库单验证三件事：多人下单不会占到同一份库存；请求超时或消息重复不会扣两次货；搜索停机时仍能出库。Vue 工作台提供库存台账、订单作业和事件时间线；只读助手按订单号返回查证结果、记录 ID 和观测时间。
+<table align="center">
+  <tr>
+    <td align="center"><a href="./screenshots/login.png"><img src="./screenshots/login.png" width="400" alt="仓库员工登录页"></a><br>员工登录</td>
+    <td align="center"><a href="./screenshots/stock.png"><img src="./screenshots/stock.png" width="400" alt="按仓库、库位和 SKU 查询在库、预占和可用数量"></a><br>库存台账</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="./screenshots/orders.png"><img src="./screenshots/orders.png" width="400" alt="订单工作台查询已出库订单，并提供任务领取和扫码入口"></a><br>订单工作台</td>
+    <td align="center"><a href="./screenshots/events.png"><img src="./screenshots/events.png" width="400" alt="同一张出库单的预占、拣货和出库记录"></a><br>事件时间线</td>
+  </tr>
+</table>
 
-## 从空库启动
+## OmniWMS
 
-在仓库根目录执行。以下是 **Linux + Docker Compose v2/v5** 的演示路径：宿主需要 JDK 21、Bash、curl、Python 3.11+、uv、OpenSSL，能够拉取镜像和 Gradle 依赖。机上实测总内存约 15 GiB。前端和 Agent 在容器内运行，宿主不必先安装 Node 或 Python 项目依赖。
+OmniWMS 是一个面向仓库作业人员的作业系统。货物入库或盘点后，库存服务按仓库、库位和 SKU 记账。员工在工作台提交出库单，系统预占库存，领取任务并扫描正确的商品条码后，才同时扣减在库量和预占量。未领取的预占在 15 分钟后到期，只释放占用，不减少实物库存。每张订单处理一个库位的一种商品。
 
-**只在全新环境初始化。** `.env` 是业务数据库凭据；仓库外的认证目录存放签名私钥和演示账号密码。已有库请沿用原文件，不能为旧数据卷重新生成密码。
+如果扫码已经成功，但员工没收到回包，可以用原操作号重试，不会再扣一次货。库存流水和待发事件在同一个 MySQL 事务内提交，后台收到 Kafka 确认后才把事件标记为已发送。因此停掉搜索服务不影响出库。恢复后，时间线能补回这段记录。重复投递的事件按 `eventId` 写入同一篇 Elasticsearch 文档。
+
+只读助手用当前员工的权限查订单。普通查证不需要模型。启用后端API后，可以问“这单为什么没发货？”。模型会按问题选择查订单、预占或事件，回答旁附上实际查到的记录。员工无权查看该单时，服务不会向模型发送问题。
+
+## 技术栈
+
+| 类别 | 组件 | 用途 |
+| --- | --- | --- |
+| 后端 | Java 21、Spring Boot 4、MyBatis、Flyway | 库存记账、订单履约、作业领取与复核，分别管理各服务的数据库迁移。 |
+| 网关与权限 | Spring Cloud Gateway、Spring Security、JWT | 网关签发短期令牌，业务服务按实际订单或任务所属仓校验权限。 |
+| 数据 | MySQL 8.4、Redis 7.4 | MySQL 裁决预占与释放，Redis Lua 减少热点余额更新，Redis 不可用时回到数据库。 |
+| 消息与搜索 | Apache Kafka、Elasticsearch | 按订单号投递事件，履约、作业和搜索分别消费，支持按仓、订单、时间和异常描述检索。 |
+| 前端 | Vue 3、TypeScript、Arco Design Vue、Vite | 提供库存台账、订单工作台和事件时间线，统一经网关访问后端。 |
+| 助手 | Python、FastAPI、DeepSeek Tool Calling（可选） | 查询已授权订单，不提供写工具；事件服务不可用时仍可读取订单状态。 |
+| 容器部署 | Docker、Docker Compose | 构建服务镜像，编排本地开发与演示环境，用命名卷保存数据。 |
+
+**压测：** 本机用 100 个不同订单同时抢同一库位的 10 件货，六轮均为 10 笔预占成功、90 笔库存不足。关闭和开启 Redis 准入时，各三轮 HTTP P95 的中位数分别为 **762.33 ms** 和 **269.62 ms**，热点余额 UPDATE 尝试从 100 次降到 19 次。可用 [k6 压测脚本](./scenarios/k6/run-local.sh) 在隔离的 `inventory_bench` 库复测。
+
+## 运行和构建
+
+### Docker Compose
+
+宿主机需要 Linux、Docker Engine 与 Compose、JDK 21、Python 3.11+、uv、OpenSSL、Bash 和 curl。全套演示在约 15 GiB 内存的机器上。前端和 Agent 在容器内启动，宿主不必先安装 Node.js 或模型 SDK。
+
+**仅在全新环境初始化凭据**，已有数据卷请保留配套的 `.env` 和认证目录。
 
 ```bash
 python3 scenarios/prepare-demo-env.py
 uv run --no-project --with bcrypt python scenarios/prepare-auth.py
 ```
 
-在**同一个终端**启动服务并运行后面的脚本（新开终端要重新 `export`）：
+在同一个终端启动演示栈。
 
 ```bash
 export COMPOSE_FILE=compose.yaml:compose.demo.yaml COMPOSE_PROFILES=events,search
@@ -22,9 +67,7 @@ export OUTBOX_ENABLED=true ORDER_EVENTS_ENABLED=true
 docker compose up -d --build
 ```
 
-演示覆盖文件用构建出的五个 bootJar 启动 Java 服务，不常驻五个 Gradle 编译进程。改了 Java 后需要重新构建 Jar、重新创建相应容器。开发时可只用 `compose.yaml` 跑 `bootRun`。默认不依赖 Redis；要复现 Redis 对照实验，见[原始报告](reports/reservation.md)。
-
-等业务 API 就绪（`up -d` 返回不代表应用已能接受请求）：
+容器启动后，等待业务接口就绪，再导入示例库存和订单：
 
 ```bash
 (
@@ -37,34 +80,53 @@ docker compose up -d --build
 )
 ```
 
-如果超时或种子报错，先查 `docker compose ps -a` 和对应服务日志，不要清库。种子可原样重跑，固定单号不会把消耗掉的货补回来。
+打开 **<http://127.0.0.1:5173>**。
 
-打开 **http://127.0.0.1:5173**。`worker-a` 看仓 `3`，`worker-b` 看仓 `2`；密码只在本机认证目录的 `accounts.env`，默认目录是 `~/.local/share/omniwms-dev/auth/`。没有管理员账号。用 `worker-a` 查询 **仓 3 / 库位 3 / SKU 2**：刚完成空库播种时，在库 `57`、预占 `4`、可用 `53`。订单号和作业任务号请从本次种子输出取，不要假定相等。
+以上数据中，`worker-a` 属于仓 `3`，`worker-b` 属于仓 `2`。随机密码在本机 `~/.local/share/omniwms-dev/auth/accounts.env`。
 
-**接着做什么：** [演示手册](scenarios/demo.md)包含出库、到期释放、越仓拒绝、停搜索与消息重放、浏览器及 Agent 验收。
-
-## 请求如何落账
-
-接口字段、权限、返回码及各类 ID 的用途见 [Gateway HTTP 契约](contracts/http.md)。
-
-| 服务 | 职责 |
-|---|---|
-| Gateway | 对外 HTTP `127.0.0.1:8080`。登录签发 15 分钟 JWT，按方法和路径转发；业务服务还要检查实际仓号。 |
-| Inventory（Gradle 根项目） | MySQL 维护余额、入库、盘点、预占与流水。预占增加 `reserved`，到期只释放 `reserved`，出库同时减少 `on_hand` 与 `reserved`。 |
-| Fulfillment / Operation | 履约先提交本地订单，再请求预占；作业领取和扫码用操作号重试，后台恢复未知结果，网络调用不跨本地事务。 |
-| Kafka / Search | 库存变更与 Outbox 同事务；收到 Kafka 确认后标记已发。消费者分别去重；ES 以 `eventId` 覆盖写入。时间线是投影，不是库存账本。 |
-| Agent | 经 Gateway 使用当前员工令牌查订单、预占、事件。`events: []` 是没检索到，`events: null` 是证据暂不可用，不会把两者说成“没出库”。默认查证不依赖模型；另有可选的 DeepSeek 工具调用接口，用自然语言排查一张订单。见[演示手册](scenarios/demo.md#可选deepseek-排障)。 |
-
-仅用于本机：业务 HTTP 不发布宿主端口，但内部库存写接口仍信任 Compose 网络，不是生产级服务间鉴权。单节点 Kafka/ES 不代表高可用。每单一个 SKU、一个库位、一次整行出库；没有商品目录管理、按订单反查任务的页面或通用管理后台。
-
-## 测试与已有测量
+想实际扫一单，可以选种子输出中的 `A-PICK`：在订单工作台填它的**任务号**和条码，确认扫码，再用它的**订单号**刷新。
 
 ```bash
-(cd omniwms && ./gradlew test --max-workers=1)  # Testcontainers 需要 Docker
-(cd omniwms_agent && uv run --frozen python -m pytest -q)
-(cd omniwms_frontend && pnpm install --frozen-lockfile && pnpm test:unit --run && pnpm build)
+docker compose ps -a                       # 查看启动状态
+docker compose logs --tail=50 inventory    # 检查库存服务
+docker compose down                        # 停止并保留数据卷
 ```
 
-前端本机测试环境为 Node 26 + pnpm 12，Agent 需要 Python ≥3.13（uv 管理）。资源有限时先停演示栈再跑 Java 测试。Java 中没有测试源的子模块不等于有单测覆盖，跨服务行为用演示手册复验。
+### 本地开发与测试
 
-[预占压测](reports/reservation.md)：100 个不同订单抢 10 件，六轮均为 10 笔成功、90 笔不足、零异常。关闭/开启 Redis 准入时，**各三轮 P95 的中位数**分别为 **762.33 / 269.62 ms**，热点余额 UPDATE 尝试数为 **100 / 19**。测的是单机库存接口，不是整条出库链路的生产吞吐。
+开发前端时可只在容器里运行后端，用 Node.js 26、pnpm 12 在宿主启动 Vite。它默认把 `/api` 代理到 `http://127.0.0.1:8080`。
+
+```bash
+(cd omniwms_frontend && pnpm install --frozen-lockfile && pnpm dev)
+```
+
+从仓库根目录分别构建和测试。Java 集成测试使用 Testcontainers，需要能访问 Docker。Agent 测试使用 Python 3.13+。
+
+```bash
+(cd omniwms && ./gradlew test bootJar --max-workers=1)
+(cd omniwms_frontend && pnpm install --frozen-lockfile && pnpm test:unit --run && pnpm build)
+(cd omniwms_agent && uv run --frozen python -m pytest -q)
+```
+
+## 项目结构
+
+```text
+OmniWMS/
+├── omniwms/               # Java / Gradle 工程
+│   ├── src/               # 库存服务：入库、盘点、预占、流水与 Outbox
+│   └── services/          # gateway、fulfillment、operation、search
+├── omniwms_frontend/      # Vue 仓储作业台
+├── omniwms_agent/         # FastAPI 只读工具、模型接口和测试
+├── scenarios/             # 凭据初始化、示例数据、浏览器验收和故障重放脚本
+├── screenshots/           # 演示界面截图
+├── compose.yaml           # 本地开发服务、网络和数据卷
+├── compose.demo.yaml      # 使用 bootJar 的演示配置
+└── compose.deepseek.yaml  # 可选的模型密钥挂载
+```
+
+[演示手册](./scenarios/demo.md)给出了过期释放、跨仓拒绝、停搜索后出库以及重放同一条消息的操作步骤。
+
+## 其它信息
+
+License: [Apache License 2.0](./LICENSE)
+Author: [dev@howxu.cn](mailto:dev@howxu.cn)
