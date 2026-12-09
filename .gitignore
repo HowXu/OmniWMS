@@ -6,3 +6,5 @@ docs/**/*
 !contracts/http.md
 __pycache__/
 .env
+.reports/*
+contracts/*
